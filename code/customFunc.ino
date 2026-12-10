@@ -268,18 +268,49 @@ void special(String pressed_btn) {
      
       int startY = 140;
       int lineHeight = 12;
+      int maxChars = 50;
       String currentLine = "";
+      String currentWord = "";
       int currentY = startY;
+      String text = noteTexts[activeNote];
      
-      for (int i = 0; i < noteTexts[activeNote].length(); i++) {
-        currentLine += noteTexts[activeNote][i];
-        if (currentLine.length() >= 50 || noteTexts[activeNote][i] == '\n' || i == noteTexts[activeNote].length() - 1) {
-          tft.setCursor(10, currentY);
-          tft.print(currentLine);
-          currentLine = "";
-          currentY += lineHeight;
-          if (currentY > 230) break;
+      for (int i = 0; i <= text.length(); i++) {
+        char c = (i < text.length()) ? text[i] : ' ';
+
+        if (c == ' ' || c == '\n') {
+          if (currentWord.length() > 0) {
+            int spaceNeeded = (currentLine.length() > 0) ? 1 : 0;
+
+            if (currentLine.length() + spaceNeeded + currentWord.length() > maxChars) {
+              if (currentLine.length() > 0) {
+                tft.setCursor(10, currentY);
+                tft.print(currentLine);
+                currentY += lineHeight;
+                if (currentY > 230) break;
+              }
+              currentLine = currentWord;
+            } else {
+              if (currentLine.length() > 0) currentLine += " ";
+              currentLine += currentWord;
+            }
+            currentWord = "";
+          }
+
+          if (c == '\n') {
+            tft.setCursor(10, currentY);
+            tft.print(currentLine);
+            currentLine = "";
+            currentY += lineHeight;
+            if (currentY > 230) break;
+          }
+        } else {
+          currentWord += c;
         }
+      }
+
+      if (currentLine.length() > 0 && currentY <= 230) {
+        tft.setCursor(10, currentY);
+        tft.print(currentLine);
       }
 
       if (pressed_btn == "DEL") {
@@ -388,7 +419,7 @@ void special(String pressed_btn) {
         else if (rightSide.substring(i, i + 2) == "P3") { formatted += (char)0x93; i++; }
         else if (rightSide.substring(i, i + 3) == "-01") { formatted += (char)0xAA; i += 2; }
         else if (rightSide.substring(i, i + 4) == "ROOT") { formatted += (char)0xAB; i += 3; }
-        else if (rightSide.substring(i, i + 2) == "PI") { formatted += (char)0xAD; i++; }
+        else if (rightSide.substring(i, i + 4) == "_PI_") { formatted += (char)0xAD; i += 3; }
         else if (rightSide.substring(i, i + 3) == "NEG") { formatted += (char)0xAF; i += 2; }
         else if (rightSide.substring(i, i + 4) == "EULR") { formatted += (char)0xB1; i += 3; }
         else if (rightSide.substring(i, i + 3) == "10X") { formatted += (char)0xB5; i += 2; }
@@ -1832,7 +1863,7 @@ const char HTML_INDEX[] PROGMEM = R"rawliteral(
         bInput.oninput = function() {
             let val = this.value;
             val = val.replace(/root/gi, '√');
-            val = val.replace(/pi/gi, 'π');
+            val = val.replace(/_PI_/g, 'π');
             val = val.replace(/p2/gi, '²');
             val = val.replace(/p3/gi, '³');
             this.value = val;
@@ -1936,7 +1967,7 @@ String formatToDevice(String input) {
   input.replace("³", " P3 ");
   input.replace("²", " P2 ");
   input.replace("√", " ROOT ");
-  input.replace("π", " PI ");
+  input.replace("π", " _PI_ ");
   input.replace("^-1", " -01 ");
   input.replace("10^", " 10X ");
   input.replace("*", " MULT ");
@@ -2052,10 +2083,10 @@ String formatToWeb(String input) {
       i += 3;
       if (i < len && input.charAt(i) == ' ') i++;
     }
-    else if (checkWord(input, i, "PI")) {
+    else if (checkWord(input, i, "_PI_")) {
       if (formatted.length() > 0 && formatted.charAt(formatted.length() - 1) == ' ') formatted.remove(formatted.length() - 1);
       formatted += "π";
-      i += 2;
+      i += 4;
       if (i < len && input.charAt(i) == ' ') i++;
     }
     else if (checkWord(input, i, "ROOT")) {
